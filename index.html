@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="resources/favicon.ico" type="image/x-icon" sizes="96x96" />
+    <title>Translate app | devChallenges.io</title>
+    <style>
+      /* ── Reset ── */
+      *, *::before, *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      /* ── Base ── */
+      body {
+        min-height: 100vh;
+        font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+        /* Dark base; the hero image only fills the top portion */
+        background-color: #0b0d14;
+        background-image: url('resources/hero_img.jpg');
+        background-repeat: no-repeat;
+        background-position: center top;
+        background-size: 100% auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 48px 32px 56px;
+        color: #f9fafb;
+      }
+
+      /* ── Header ── */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 40px;
+      }
+
+      /* The logo SVG is 137×45 — display at natural ratio, height ~32px */
+      .header img {
+        height: 30px;
+        width: auto;
+      }
+
+      /* ── Translator container ── */
+      .translator {
+        display: flex;
+        gap: 16px;
+        width: 100%;
+        max-width: 1240px;
+        align-items: stretch;
+      }
+
+      /* ── Card ── */
+      .card {
+        flex: 1;
+        background-color: rgba(22, 27, 38, 0.93);
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+      }
+
+      /* ── Language selector bar ── */
+      .lang-bar {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex-wrap: nowrap;
+      }
+
+      .lang-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 7px 14px;
+        border-radius: 8px;
+        color: #9ca3af;
+        transition: color 0.15s, background 0.15s;
+        white-space: nowrap;
+        font-family: inherit;
+      }
+
+      .lang-btn:hover {
+        color: #f9fafb;
+      }
+
+      .lang-btn.active {
+        background-color: #374151;
+        color: #f9fafb;
+      }
+
+      /* Dropdown trigger button */
+      .lang-dropdown {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 7px 10px;
+        border-radius: 8px;
+        color: #9ca3af;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: color 0.15s, background 0.15s;
+        white-space: nowrap;
+        font-family: inherit;
+      }
+
+      .lang-dropdown:hover {
+        color: #f9fafb;
+      }
+
+      .lang-dropdown.active {
+        background-color: #374151;
+        color: #f9fafb;
+      }
+
+      .lang-dropdown .chevron {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        opacity: 0.7;
+      }
+
+      /* Swap button — pushed to far right in the target card's lang bar */
+      .swap-btn {
+        margin-left: auto;
+        background-color: rgba(55, 65, 81, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 8px;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s;
+      }
+
+      .swap-btn:hover {
+        background-color: rgba(75, 85, 99, 0.8);
+      }
+
+      .swap-btn img {
+        width: 20px;
+        height: 20px;
+      }
+
+      /* ── Divider ── */
+      .divider {
+        height: 1px;
+        background-color: rgba(255, 255, 255, 0.08);
+        margin: 16px 0;
+        flex-shrink: 0;
+      }
+
+      /* ── Text area ── */
+      .text-area {
+        flex: 1;
+        width: 100%;
+        min-height: 148px;
+        background: transparent;
+        border: none;
+        outline: none;
+        resize: none;
+        color: #f9fafb;
+        font-size: 16px;
+        font-weight: 600;
+        font-family: inherit;
+        line-height: 1.65;
+        caret-color: #f9fafb;
+      }
+
+      .text-area::placeholder {
+        color: #4b5563;
+        font-weight: 400;
+      }
+
+      /* ── Output text ── */
+      .output-text {
+        flex: 1;
+        min-height: 148px;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.65;
+        color: #f9fafb;
+      }
+
+      /* ── Char count row (source card only) ── */
+      .char-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 10px;
+      }
+
+      .char-count {
+        font-size: 12px;
+        color: #6c727f;
+      }
+
+      /* ── Bottom action bar ── */
+      .bottom-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* Icon buttons */
+      .icon-btn {
+        background-color: rgba(55, 65, 81, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 8px;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s;
+      }
+
+      .icon-btn:hover {
+        background-color: rgba(75, 85, 99, 0.8);
+      }
+
+      .icon-btn img {
+        width: 20px;
+        height: 20px;
+      }
+
+      /* Translate button */
+      .translate-btn {
+        margin-left: auto;
+        background-color: #3b5bdb;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 28px;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: background 0.15s, transform 0.1s;
+        white-space: nowrap;
+      }
+
+      .translate-btn:hover {
+        background-color: #3451c7;
+      }
+
+      .translate-btn:active {
+        transform: scale(0.97);
+      }
+
+      .translate-btn:disabled {
+        opacity: 0.65;
+        cursor: default;
+      }
+
+      .translate-btn .sort-icon {
+        width: 18px;
+        height: 18px;
+      }
+
+      /* ── Footer ── */
+      .author-info {
+        font-size: 13px;
+        text-align: center;
+        margin-top: 32px;
+        color: rgba(156, 163, 175, 0.65);
+      }
+
+      .author-info a {
+        color: rgba(209, 213, 219, 0.8);
+        text-decoration: none;
+      }
+
+      .author-info a:hover {
+        text-decoration: underline;
+      }
+
+      /* ── Dropdown menu ── */
+      .dropdown-wrapper {
+        position: relative;
+      }
+
+      .dropdown-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        background-color: #1e2535;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+        z-index: 200;
+        min-width: 140px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+      }
+
+      .dropdown-menu.open {
+        display: block;
+      }
+
+      .dropdown-item {
+        padding: 10px 16px;
+        font-size: 14px;
+        font-family: inherit;
+        color: #9ca3af;
+        cursor: pointer;
+        transition: background 0.1s, color 0.1s;
+      }
+
+      .dropdown-item:hover {
+        background-color: #374151;
+        color: #f9fafb;
+      }
+
+      .dropdown-item.selected {
+        color: #f9fafb;
+        background-color: #2d3748;
+      }
+
+      /* ─────────────────────────────────────────
+         RESPONSIVE
+      ───────────────────────────────────────── */
+
+      /* Tablet & below: stack cards */
+      @media (max-width: 1023px) {
+        body {
+          padding: 40px 28px 48px;
+        }
+
+        .translator {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .card {
+          width: 100%;
+        }
+      }
+
+      /* Mobile */
+      @media (max-width: 480px) {
+        body {
+          padding: 28px 16px 40px;
+          background-image: url('resources/hero_img-sm.jpg');
+        }
+
+        .header {
+          margin-bottom: 24px;
+        }
+
+        .header img {
+          height: 26px;
+        }
+
+        .card {
+          padding: 16px 18px;
+          border-radius: 14px;
+        }
+
+        /* On mobile the lang bar wraps: first row has Detect/English/French,
+           second row has Spanish dropdown — match design */
+        .lang-bar {
+          flex-wrap: wrap;
+          row-gap: 4px;
+        }
+
+        .lang-btn {
+          font-size: 13px;
+          padding: 6px 10px;
+        }
+
+        .lang-dropdown {
+          font-size: 13px;
+          padding: 6px 8px;
+        }
+
+        .text-area,
+        .output-text {
+          font-size: 15px;
+          min-height: 120px;
+        }
+
+        .translate-btn {
+          font-size: 14px;
+          padding: 9px 20px;
+        }
+
+        .icon-btn {
+          width: 34px;
+          height: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- ── Header ── -->
+    <header class="header">
+      <img src="resources/logo.svg" alt="translated.io" />
+    </header>
+
+    <!-- ── Main ── -->
+    <main class="translator">
+
+      <!-- ════ LEFT CARD: Source ════ -->
+      <div class="card" id="source-card">
+
+        <!-- Language bar -->
+        <div class="lang-bar" id="source-lang-bar">
+          <button class="lang-btn" data-lang="detect" onclick="selectSourceLang(this)">Detect Language</button>
+          <button class="lang-btn active" data-lang="en" onclick="selectSourceLang(this)">English</button>
+          <button class="lang-btn" data-lang="fr" onclick="selectSourceLang(this)">French</button>
+          <div class="dropdown-wrapper">
+            <button
+              class="lang-dropdown"
+              id="source-dropdown-btn"
+              data-lang="es"
+              onclick="toggleDropdown('source-dropdown', event)"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+            >
+              Spanish
+              <img class="chevron" src="resources/Expand_down.svg" alt="" aria-hidden="true" />
+            </button>
+            <div class="dropdown-menu" id="source-dropdown" role="listbox">
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('source', 'es', 'Spanish')">Spanish</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('source', 'de', 'German')">German</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('source', 'it', 'Italian')">Italian</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('source', 'pt', 'Portuguese')">Portuguese</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('source', 'zh', 'Chinese')">Chinese</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('source', 'ja', 'Japanese')">Japanese</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('source', 'ar', 'Arabic')">Arabic</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Textarea -->
+        <textarea
+          class="text-area"
+          id="source-text"
+          placeholder="Enter text to translate…"
+          maxlength="500"
+          oninput="updateCharCount()"
+          aria-label="Source text"
+        >Hello, how are you?</textarea>
+
+        <!-- Char count -->
+        <div class="char-row">
+          <span class="char-count" id="char-count">19/500</span>
+        </div>
+
+        <!-- Action bar -->
+        <div class="bottom-bar">
+          <button class="icon-btn" title="Listen" aria-label="Listen to source text" onclick="speakText('source')">
+            <img src="resources/sound_max_fill.svg" alt="" aria-hidden="true" />
+          </button>
+          <button class="icon-btn" title="Copy" aria-label="Copy source text" onclick="copyText('source')">
+            <img src="resources/Copy.svg" alt="" aria-hidden="true" />
+          </button>
+          <button class="translate-btn" onclick="translateText()" aria-label="Translate text">
+            <img class="sort-icon" src="resources/Sort_alfa.svg" alt="" aria-hidden="true" />
+            Translate
+          </button>
+        </div>
+
+      </div><!-- /source-card -->
+
+      <!-- ════ RIGHT CARD: Target ════ -->
+      <div class="card" id="target-card">
+
+        <!-- Language bar -->
+        <div class="lang-bar" id="target-lang-bar">
+          <button class="lang-btn" data-lang="en" onclick="selectTargetLang(this)">English</button>
+          <button class="lang-btn active" data-lang="fr" onclick="selectTargetLang(this)">French</button>
+          <div class="dropdown-wrapper">
+            <button
+              class="lang-dropdown"
+              id="target-dropdown-btn"
+              data-lang="es"
+              onclick="toggleDropdown('target-dropdown', event)"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+            >
+              Spanish
+              <img class="chevron" src="resources/Expand_down.svg" alt="" aria-hidden="true" />
+            </button>
+            <div class="dropdown-menu" id="target-dropdown" role="listbox">
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('target', 'es', 'Spanish')">Spanish</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('target', 'de', 'German')">German</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('target', 'it', 'Italian')">Italian</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('target', 'pt', 'Portuguese')">Portuguese</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('target', 'zh', 'Chinese')">Chinese</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('target', 'ja', 'Japanese')">Japanese</div>
+              <div class="dropdown-item" role="option" onclick="selectFromDropdown('target', 'ar', 'Arabic')">Arabic</div>
+            </div>
+          </div>
+          <!-- Swap button — far right -->
+          <button class="swap-btn" title="Swap languages" aria-label="Swap languages" onclick="swapLanguages()">
+            <img src="resources/Horizontal_top_left_main.svg" alt="" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Translated output -->
+        <div class="output-text" id="target-text" aria-live="polite" aria-label="Translated text">Bonjour, comment allez-vous ?</div>
+
+        <!-- Action bar (no char count, no translate btn) -->
+        <div class="bottom-bar" style="margin-top: auto; padding-top: 10px;">
+          <button class="icon-btn" title="Listen" aria-label="Listen to translation" onclick="speakText('target')">
+            <img src="resources/sound_max_fill.svg" alt="" aria-hidden="true" />
+          </button>
+          <button class="icon-btn" title="Copy" aria-label="Copy translation" onclick="copyText('target')">
+            <img src="resources/Copy.svg" alt="" aria-hidden="true" />
+          </button>
+        </div>
+
+      </div><!-- /target-card -->
+
+    </main>
+
+    <!-- ── Footer ── -->
+    <p class="author-info">
+      Coded by <a href="https://devchallenges.io/profile/ba4b3ee7-2642-4d5a-86bb-73c547c802f5">Ayokanmi Adejola</a> | Challenge by
+      <a href="https://www.devchallenges.io?ref=challenge" target="_blank">devChallenges.io</a>.
+    </p>
+
+    <script>
+      /* ══════════════════════════════════════
+         State
+      ══════════════════════════════════════ */
+      let sourceLang = 'en';
+      let targetLang = 'fr';
+
+      const apiLangMap = {
+        detect: 'en', en: 'en', fr: 'fr', es: 'es',
+        de: 'de', it: 'it', pt: 'pt', zh: 'zh', ja: 'ja', ar: 'ar',
+      };
+
+      const speechLangMap = {
+        detect: 'en-US', en: 'en-US', fr: 'fr-FR', es: 'es-ES',
+        de: 'de-DE', it: 'it-IT', pt: 'pt-PT',
+        zh: 'zh-CN', ja: 'ja-JP', ar: 'ar-SA',
+      };
+
+      /* ══════════════════════════════════════
+         Character count
+      ══════════════════════════════════════ */
+      function updateCharCount() {
+        const val = document.getElementById('source-text').value.length;
+        document.getElementById('char-count').textContent = val + '/500';
+      }
+
+      /* ══════════════════════════════════════
+         Language selection — source
+      ══════════════════════════════════════ */
+      function selectSourceLang(btn) {
+        document.querySelectorAll('#source-lang-bar .lang-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('source-dropdown-btn').classList.remove('active');
+        btn.classList.add('active');
+        sourceLang = btn.dataset.lang;
+        closeAllDropdowns();
+      }
+
+      /* ══════════════════════════════════════
+         Language selection — target
+      ══════════════════════════════════════ */
+      function selectTargetLang(btn) {
+        document.querySelectorAll('#target-lang-bar .lang-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('target-dropdown-btn').classList.remove('active');
+        btn.classList.add('active');
+        targetLang = btn.dataset.lang;
+        closeAllDropdowns();
+      }
+
+      /* ══════════════════════════════════════
+         Dropdown toggle
+      ══════════════════════════════════════ */
+      function toggleDropdown(id, event) {
+        event.stopPropagation();
+        const menu = document.getElementById(id);
+        const wasOpen = menu.classList.contains('open');
+        closeAllDropdowns();
+        if (!wasOpen) {
+          menu.classList.add('open');
+          const triggerBtn = menu.previousElementSibling;
+          triggerBtn.setAttribute('aria-expanded', 'true');
+        }
+      }
+
+      function closeAllDropdowns() {
+        document.querySelectorAll('.dropdown-menu.open').forEach(m => {
+          m.classList.remove('open');
+          m.previousElementSibling.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      document.addEventListener('click', closeAllDropdowns);
+
+      /* ══════════════════════════════════════
+         Select language from dropdown list
+      ══════════════════════════════════════ */
+      function selectFromDropdown(side, code, label) {
+        const barId  = side + '-lang-bar';
+        const dropId = side + '-dropdown-btn';
+        const dropBtn = document.getElementById(dropId);
+
+        // Deactivate all standard buttons
+        document.querySelectorAll('#' + barId + ' .lang-btn').forEach(b => b.classList.remove('active'));
+        dropBtn.classList.remove('active');
+
+        // Set dropdown button label & mark active
+        // First text node holds the label
+        dropBtn.firstChild.textContent = label + ' ';
+        dropBtn.dataset.lang = code;
+        dropBtn.classList.add('active');
+
+        if (side === 'source') sourceLang = code;
+        else                   targetLang = code;
+
+        // Highlight chosen item
+        document.querySelectorAll('#' + side + '-dropdown .dropdown-item').forEach(item => {
+          item.classList.toggle('selected', item.textContent.trim() === label);
+        });
+
+        closeAllDropdowns();
+      }
+
+      /* ══════════════════════════════════════
+         Translate
+      ══════════════════════════════════════ */
+      async function translateText() {
+        const sourceText = document.getElementById('source-text').value.trim();
+        if (!sourceText) return;
+
+        const btn = document.querySelector('.translate-btn');
+        btn.disabled = true;
+
+        const targetEl = document.getElementById('target-text');
+        targetEl.textContent = 'Translating…';
+
+        const sl = apiLangMap[sourceLang] || 'en';
+        const tl = apiLangMap[targetLang] || 'fr';
+        const url =
+          'https://api.mymemory.translated.net/get?q=' +
+          encodeURIComponent(sourceText) +
+          '&langpair=' + sl + '|' + tl;
+
+        try {
+          const res  = await fetch(url);
+          const data = await res.json();
+          if (data.responseStatus === 200) {
+            targetEl.textContent = data.responseData.translatedText;
+          } else {
+            targetEl.textContent = 'Translation failed — please try again.';
+          }
+        } catch {
+          targetEl.textContent = 'Network error. Check your connection.';
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      // Ctrl / Cmd + Enter shortcut
+      document.getElementById('source-text').addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          translateText();
+        }
+      });
+
+      /* ══════════════════════════════════════
+         Copy
+      ══════════════════════════════════════ */
+      function copyText(side) {
+        const text = side === 'source'
+          ? document.getElementById('source-text').value
+          : document.getElementById('target-text').textContent;
+        if (text) navigator.clipboard.writeText(text).catch(() => {});
+      }
+
+      /* ══════════════════════════════════════
+         Speak
+      ══════════════════════════════════════ */
+      function speakText(side) {
+        if (!window.speechSynthesis) return;
+        const text = side === 'source'
+          ? document.getElementById('source-text').value
+          : document.getElementById('target-text').textContent;
+        const lang = speechLangMap[side === 'source' ? sourceLang : targetLang] || 'en-US';
+        if (!text || text === 'Translating…') return;
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = lang;
+        window.speechSynthesis.speak(utt);
+      }
+
+      /* ══════════════════════════════════════
+         Swap languages + text
+      ══════════════════════════════════════ */
+      function swapLanguages() {
+        const srcEl = document.getElementById('source-text');
+        const tgtEl = document.getElementById('target-text');
+
+        const oldSrcText = srcEl.value;
+        srcEl.value = tgtEl.textContent === 'Translating…' ? '' : tgtEl.textContent;
+        tgtEl.textContent = oldSrcText;
+
+        [sourceLang, targetLang] = [targetLang, sourceLang];
+
+        syncActiveLangBtn('source', sourceLang);
+        syncActiveLangBtn('target', targetLang);
+        updateCharCount();
+      }
+
+      function syncActiveLangBtn(side, lang) {
+        const barId  = side + '-lang-bar';
+        const dropBtn = document.getElementById(side + '-dropdown-btn');
+
+        document.querySelectorAll('#' + barId + ' .lang-btn').forEach(b => b.classList.remove('active'));
+        dropBtn.classList.remove('active');
+
+        let matched = false;
+        document.querySelectorAll('#' + barId + ' .lang-btn').forEach(b => {
+          if (b.dataset.lang === lang) { b.classList.add('active'); matched = true; }
+        });
+
+        if (!matched) dropBtn.classList.add('active');
+      }
+
+      /* ══════════════════════════════════════
+         Init
+      ══════════════════════════════════════ */
+      updateCharCount();
+    </script>
+  </body>
+</html>
